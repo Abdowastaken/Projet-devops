@@ -2,6 +2,12 @@ FROM php:8.4-apache
 
 # Install MySQL PDO extension so PHP can talk to MySQL
 RUN docker-php-ext-install pdo pdo_mysql
+RUN apt-get update && apt-get install -y git unzip libzip-dev \
+    && docker-php-ext-install zip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
 
 # Enable Apache URL rewriting
 RUN a2enmod rewrite
