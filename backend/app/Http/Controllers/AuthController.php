@@ -14,23 +14,27 @@ class AuthController extends Controller
         $data = $request->validate([
             'nom' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:utilisateur,email'],
+            'telephone' => ['required', 'string', 'max:20'],
+            'cin' => ['required', 'string', 'max:20', 'unique:client,cin'],
+            'date_naissance' => ['required', 'date', 'before:today'],
             'mot_de_passe' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', 'in:client,agence'],
-            'telephone' => ['nullable', 'string', 'max:20'],
-            'adresse' => ['nullable', 'string', 'max:255'],
         ]);
 
+        // L'inscription publique crée uniquement des clients : les comptes agence sont créés autrement.
         $utilisateur = DB::transaction(function () use ($data) {
-            $utilisateur = Utilisateur::create($data);
+            $utilisateur = Utilisateur::create([
+                'nom' => $data['nom'],
+                'email' => $data['email'],
+                'telephone' => $data['telephone'],
+                'mot_de_passe' => $data['mot_de_passe'],
+                'role' => 'client',
+            ]);
 
-            if ($data['role'] === 'agence') {
-                DB::table('agence')->insert([
-                    'id' => $utilisateur->id,
-                    'adresse' => $data['adresse'] ?? null,
-                ]);
-            } else {
-                DB::table('client')->insert(['id' => $utilisateur->id]);
-            }
+            DB::table('client')->insert([
+                'id' => $utilisateur->id,
+                'cin' => $data['cin'],
+                'date_naissance' => $data['date_naissance'],
+            ]);
 
             return $utilisateur;
         });
